@@ -1,4 +1,7 @@
-<script setup></script>
+<script setup>
+import { ref } from 'vue'
+import Course
+</script>
 
 <template>
   <h1>You did it!</h1>
