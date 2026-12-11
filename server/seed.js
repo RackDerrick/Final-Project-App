@@ -10,8 +10,6 @@ import db, { DB_PATH } from './db.js'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const schema = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8')
 
-db.exec(schema)
-
 // Sample courses (example data for the demo, not an official catalog)
 const courses = [
   ['INF 120', 'Introduction to Computing', 'Informatics'],
@@ -32,10 +30,6 @@ const courses = [
   ['REL 200', 'World Religions', 'Religious Studies']
 ]
 
-const insertCourse = db.prepare(
-  'INSERT INTO courses (course_code, course_name, department) VALUES (?, ?, ?)'
-)
-
 // [course_code, student_name, instructor, term, rating, difficulty, hours, comment]
 const reviews = [
   ['INF 255', 'Jordan', 'Prof. Smith', 'Fall 2025', 5, 6, 6, 'Building a full app with Vue and Express was hard at first, but it all came together. Start the final project early.'],
@@ -48,22 +42,36 @@ const reviews = [
   ['PSY 101', 'Anonymous', null, 'Fall 2023', 5, 2, 3, 'Easy to follow and very interesting. Readings are short.'],
   ['CHE 111', 'Taylor', 'Dr. Brown', 'Fall 2024', 2, 9, 10, 'Very fast pace. Form a study group in the first week.']
 ]
-const insertReview = db.prepare(`
-  INSERT INTO reviews
-    (course_id, student_name, instructor, term_taken, rating, difficulty, weekly_hours, comment, owner_token_hash)
-  VALUES
-    ((SELECT id FROM courses WHERE course_code = ?), ?, ?, ?, ?, ?, ?, ?, ?)
-`)
 
-const seed = db.transaction(() => {
-  for (const c of courses) insertCourse.run(...c)
-  // Sample reviews get a random edit key that nobody knows, so they can't be edited
-  for (const r of reviews) {
-    const hash = crypto.createHash('sha256').update(crypto.randomBytes(32)).digest('hex')
-    insertReview.run(...r, hash)
-  }
-})
-seed()
+// Drops, recreates, and fills the tables.
+export function seedDatabase() {
+  db.exec(schema)
 
-console.log(`Database ready at ${DB_PATH}`)
-console.log(`  ${courses.length} courses, ${reviews.length} reviews`)
+  const insertCourse = db.prepare(
+    'INSERT INTO courses (course_code, course_name, department) VALUES (?, ?, ?)'
+  )
+  const insertReview = db.prepare(`
+    INSERT INTO reviews
+      (course_id, student_name, instructor, term_taken, rating, difficulty, weekly_hours, comment, owner_token_hash)
+    VALUES
+      ((SELECT id FROM courses WHERE course_code = ?), ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+
+  const seed = db.transaction(() => {
+    for (const c of courses) insertCourse.run(...c)
+    // Sample reviews get a random edit key that nobody knows, so they can't be edited
+    for (const r of reviews) {
+      const hash = crypto.createHash('sha256').update(crypto.randomBytes(32)).digest('hex')
+      insertReview.run(...r, hash)
+    }
+  })
+  seed()
+
+  console.log(`Database ready at ${DB_PATH}`)
+  console.log(`  ${courses.length} courses, ${reviews.length} reviews`)
+}
+
+// Run directly (npm run db:setup) to reset the database
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  seedDatabase()
+}

@@ -26,7 +26,7 @@ async function loadCourse() {
     }
 }
 
-function startReviw() {
+function startReview() {
     showForm.value = true
     success.value = ''
 }

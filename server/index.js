@@ -3,7 +3,18 @@
 import 'dotenv/config'
 import express from 'express'
 import crypto from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import db from './db.js'
+import { seedDatabase } from './seed.js'
+
+// A fresh deploy has an empty database file: create the tables and sample data
+const hasTables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'courses'").get()
+if (!hasTables) seedDatabase()
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const DIST_DIR = path.join(__dirname, '..', 'dist')
 
 const app = express()
 const PORT = process.env.PORT || 3000
@@ -225,6 +236,15 @@ app.delete('/api/reviews/:id', (req, res) => {
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'That API route does not exist.' })
 })
+
+// ---------- Front end ----------
+// In production, Express also serves the built Vue app (run "npm run build" first)
+if (fs.existsSync(DIST_DIR)) {
+  app.use(express.static(DIST_DIR))
+  app.get('/{*splat}', (req, res) => {
+    res.sendFile(path.join(DIST_DIR, 'index.html'))
+  })
+}
 
 // Bad JSON or unexpected errors return a message instead of crashing the server.
 app.use((err, req, res, next) => {
