@@ -29,3 +29,12 @@ data are created on first start. Set `DB_PATH` to put the database on a
 persistent disk so reviews survive redeploys.
 
 
+## AI disclosure
+
+The AI tools that I used to help me create this website were Claude AI Assistant and Claude Code. 
+
+
+I used them mostly to correct errors and make sure the server and client were communicating well, and I also used them to develop my CSS and the website's style. When I was stuck on a certain part of the development process, I asked AI what I should work on next. 
+
+
+I made sure to manually check all the AI's decisions and code to ensure it worked with the rest of my code. One time, I had to edit the code after asking for help with the database schema; the keys were set up completely wrong, so I had to fix the primary and foreign keys. 
